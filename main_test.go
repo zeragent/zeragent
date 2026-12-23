@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -80,6 +81,48 @@ func TestResponsesBridge(t *testing.T) {
 	if !strings.Contains(got, `"cached_tokens":4`) {
 		t.Fatalf("usage 丢了 cached: %s", got)
 	}
+}
+
+func TestWebUI(t *testing.T) {
+	dir := t.TempDir()
+	s := &Server{cfg: Config{Keep: 5, StateDir: dir}}
+	s.saveState(context.Background(), &State{
+		SID: "s1", Keep: 5, Note: "doing x",
+		Items: []Item{{Type: "message", Role: "user", Content: []Part{{Type: "input_text", Text: "hi"}}}},
+		Usage: Usage{Input: 10, Cached: 4, Output: 2},
+	})
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", s.handleUI)
+	mux.HandleFunc("/api/sessions", s.handleSessions)
+	mux.HandleFunc("/api/sessions/", s.handleSessionDetail)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	body, err := http.Get(srv.URL + "/api/sessions")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer body.Body.Close()
+	var rows []sessionRow
+	if err := json.NewDecoder(body.Body).Decode(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].SID != "s1" || rows[0].Turns != 1 || rows[0].Usage.Cached != 4 {
+		t.Fatalf("会话列表不对: %+v", rows)
+	}
+	detail, err := http.Get(srv.URL + "/api/sessions/s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer detail.Body.Close()
+	if detail.StatusCode != 200 {
+		t.Fatalf("详情 HTTP %d", detail.StatusCode)
+	}
+	page, _ := http.Get(srv.URL + "/")
+	if page.StatusCode != 200 {
+		t.Fatalf("页面 HTTP %d", page.StatusCode)
+	}
+	page.Body.Close()
 }
 
 func TestTrim(t *testing.T) {

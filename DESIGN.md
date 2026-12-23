@@ -1,6 +1,6 @@
 # zeragent 设计（v2）
 
-> 状态：**v1 已实现**（`main.go` / `mem.go` / `types.go` / `upstream.go`，Go 纯标准库，1500 行）。
+> 状态：**v1 已实现**（`main.go` / `mem.go` / `types.go` / `upstream.go` / `webui.go`，Go 纯标准库）。使用方法见 [README.md](README.md)。
 > 来源：12-22 草案 + 12-23 修订（下游是普通 agent、上下文全归 zeragent、压缩改驱逐、账本 usage.json）。
 
 ## 0. 命名与叙事

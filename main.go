@@ -80,6 +80,9 @@ func main() {
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"ok":true}`))
 	})
+	mux.HandleFunc("/", s.handleUI)
+	mux.HandleFunc("/api/sessions", s.handleSessions)
+	mux.HandleFunc("/api/sessions/", s.handleSessionDetail)
 	addr := cfg.Listen
 	if addr == "" {
 		addr = "127.0.0.1:18080"
@@ -119,11 +122,7 @@ func (s *Server) identity(ctx context.Context) *Identity {
 // 读回来还要扫目录。状态是热数据，本来就该在本地。
 
 func (s *Server) statePath(sid string) string {
-	dir := s.cfg.StateDir
-	if dir == "" {
-		dir = "state"
-	}
-	return filepath.Join(dir, sid+".json")
+	return filepath.Join(s.stateDir(), sid+".json")
 }
 
 func (s *Server) loadState(ctx context.Context, sid string) *State {
